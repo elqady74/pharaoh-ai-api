@@ -9,6 +9,7 @@ from config import config
 class ModelLoader:
     def __init__(self):
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
+
         self.face_app = None
         self.pipe = None
         self.ip_model = None
@@ -64,6 +65,14 @@ class ModelLoader:
 
         self.pipe = self.pipe.to(self.device)
 
+        # Optional (helps memory on CUDA)
+        if self.device == "cuda":
+            try:
+                self.pipe.enable_attention_slicing()
+                self.pipe.enable_vae_slicing()
+            except Exception:
+                pass
+
         print("✅ Stable Diffusion ready!")
 
     def load_ip_adapter(self):
@@ -74,15 +83,38 @@ class ModelLoader:
             filename="ip-adapter-faceid_sd15.bin",
         )
 
+        dtype = torch.float16 if self.device == "cuda" else torch.float32
+
         self.ip_model = IPAdapterFaceID(
             self.pipe,
             faceid_path,
             self.device,
+            torch_dtype=dtype,
         )
+
+        print("=" * 60)
+        print("System Information")
+        print("=" * 60)
+        print(f"Device          : {self.device}")
+        print(f"CUDA Available  : {torch.cuda.is_available()}")
+
+        if torch.cuda.is_available():
+            print(f"GPU             : {torch.cuda.get_device_name(0)}")
+
+        print(f"Pipeline dtype  : {next(self.pipe.unet.parameters()).dtype}")
+        print(f"IPAdapter dtype : {self.ip_model.torch_dtype}")
+        print("=" * 60)
 
         print("✅ IP-Adapter FaceID ready!")
 
     def load_all(self):
+        if (
+            self.face_app is not None
+            and self.pipe is not None
+            and self.ip_model is not None
+        ):
+            return self.face_app, self.pipe, self.ip_model
+
         self.load_insightface()
         self.load_stable_diffusion()
         self.load_ip_adapter()

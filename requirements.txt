@@ -27,5 +27,3 @@ timm
 scipy
 omegaconf
 ftfy
-
-git+https://github.com/tencent-ailab/IP-Adapter.git
