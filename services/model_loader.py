@@ -1,0 +1,93 @@
+import torch
+from diffusers import StableDiffusionPipeline, DDIMScheduler, AutoencoderKL
+from ip_adapter.ip_adapter_faceid import IPAdapterFaceID
+from insightface.app import FaceAnalysis
+from huggingface_hub import hf_hub_download
+from config import config
+
+
+class ModelLoader:
+    def __init__(self):
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.face_app = None
+        self.pipe = None
+        self.ip_model = None
+
+    def load_insightface(self):
+        print("⏳ Loading InsightFace...")
+
+        providers = (
+            ["CUDAExecutionProvider", "CPUExecutionProvider"]
+            if self.device == "cuda"
+            else ["CPUExecutionProvider"]
+        )
+
+        self.face_app = FaceAnalysis(
+            name="buffalo_l",
+            providers=providers,
+        )
+
+        self.face_app.prepare(
+            ctx_id=0 if self.device == "cuda" else -1,
+            det_size=(640, 640),
+        )
+
+        print("✅ InsightFace ready!")
+
+    def load_stable_diffusion(self):
+        print("⏳ Loading Stable Diffusion...")
+
+        scheduler = DDIMScheduler(
+            num_train_timesteps=1000,
+            beta_start=0.00085,
+            beta_end=0.012,
+            beta_schedule="scaled_linear",
+            clip_sample=False,
+            set_alpha_to_one=False,
+            steps_offset=1,
+        )
+
+        dtype = torch.float16 if self.device == "cuda" else torch.float32
+
+        vae = AutoencoderKL.from_pretrained(
+            config.VAE_PATH,
+            torch_dtype=dtype,
+        )
+
+        self.pipe = StableDiffusionPipeline.from_pretrained(
+            config.MODEL_PATH,
+            scheduler=scheduler,
+            vae=vae,
+            safety_checker=None,
+            torch_dtype=dtype,
+        )
+
+        self.pipe = self.pipe.to(self.device)
+
+        print("✅ Stable Diffusion ready!")
+
+    def load_ip_adapter(self):
+        print("⏳ Downloading IP-Adapter FaceID...")
+
+        faceid_path = hf_hub_download(
+            repo_id="h94/IP-Adapter-FaceID",
+            filename="ip-adapter-faceid_sd15.bin",
+        )
+
+        self.ip_model = IPAdapterFaceID(
+            self.pipe,
+            faceid_path,
+            self.device,
+        )
+
+        print("✅ IP-Adapter FaceID ready!")
+
+    def load_all(self):
+        self.load_insightface()
+        self.load_stable_diffusion()
+        self.load_ip_adapter()
+
+        return self.face_app, self.pipe, self.ip_model
+
+
+model_loader = ModelLoader()
