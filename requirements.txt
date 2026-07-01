@@ -14,12 +14,18 @@ peft==0.11.1
 huggingface_hub
 
 insightface==0.7.3
-
 onnxruntime
-opencv-python-headless
 
+opencv-python-headless
 Pillow>=10.0.0
 numpy
 python-dotenv
+
+einops
+safetensors
+timm
+scipy
+omegaconf
+ftfy
 
 git+https://github.com/tencent-ailab/IP-Adapter.git
