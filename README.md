@@ -1,3 +1,24 @@
+---
+title: Pharaoh AI API
+emoji: 🏺
+colorFrom: yellow
+colorTo: blue
+sdk: docker
+pinned: false
+---
+
+# Pharaoh AI API
+
+FastAPI backend for the Pharaoh AI image generation service.
+
+## Features
+
+- Stable Diffusion 1.5
+- IP-Adapter FaceID
+- InsightFace
+- FastAPI REST API
+
+
 # Pharaoh Face Swap API 🏛️
 
 This is a FastAPI implementation of the Pharaoh Face Swap project, based on IP-Adapter FaceID.
